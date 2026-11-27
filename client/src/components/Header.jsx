@@ -30,7 +30,7 @@ function getSavedTextSize() {
   }
 }
 
-function Header() {
+function Header({user, onLogout}) {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -449,7 +449,13 @@ function Header() {
           )}
         </div>
 
-        <div className="avatar small-avatar">M</div>
+                <button className="secondary-button" onClick={onLogout} type="button">
+          Log out
+        </button>
+
+        <div className="avatar small-avatar" title={user?.name}>
+          {(user?.name || "M")[0].toUpperCase()}
+        </div>
       </div>
     </header>
   );

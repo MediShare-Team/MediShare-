@@ -1,4 +1,4 @@
-
+import { useState } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -24,14 +24,15 @@ import SmartStorage from "./pages/SmartStorage";
 import AIMedicineScanner from "./pages/AIMedicineScanner";
 
 import "./App.css";
+import Login from "./Login";
 
-function AppLayout() {
+function AppLayout({auth, onLogout}) {
   return (
     <div className="app-shell">
       <Sidebar />
 
       <main className="main-area">
-        <Header />
+        <Header user={auth.user} onLogout={onLogout} />
 
         <Routes>
           {/* Main Pages */}
@@ -90,11 +91,29 @@ function AppLayout() {
 }
 
 function App() {
+  const [auth, setAuth] = useState(() =>
+    JSON.parse(localStorage.getItem("medishare_auth") || "null")
+  );
+
+  const handleAuth = (data) => {
+    localStorage.setItem("medishare_auth", JSON.stringify(data));
+    setAuth(data);
+  };
+
+  const logout = () => {
+    localStorage.removeItem("medishare_auth");
+    setAuth(null);
+  };
+
+  if (!auth) return <Login onAuth={handleAuth} />;
+
   return (
     <BrowserRouter>
-      <AppLayout />
+      <AppLayout auth={auth} onLogout={logout} />
     </BrowserRouter>
   );
 }
+
+
 
 export default App;

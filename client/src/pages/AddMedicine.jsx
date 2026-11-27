@@ -2,8 +2,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getFamilyMembers } from "../services/familyService";
+import { addMedicine } from "../services/medicineService";
 
-const API_URL = "https://medishare-zp75.onrender.com/api/medicines";
 
 function AddMedicine() {
   const navigate = useNavigate();
@@ -75,43 +75,31 @@ function AddMedicine() {
     }
 
     try {
-      setLoading(true);
+  setLoading(true);
 
-      const medicineData = {
-        ...formData,
-        quantity: Number(formData.quantity),
-        price: Number(formData.price),
-        initialPurchaseAmount: Number(formData.initialPurchaseAmount),
-        purchaseDate: new Date(formData.purchaseDate),
-        expiryDate: new Date(formData.expiryDate),
-        assignedTo: formData.assignedTo || null,
-      };
+  const medicineData = {
+    ...formData,
+    quantity: Number(formData.quantity),
+    price: Number(formData.price),
+    initialPurchaseAmount: Number(formData.initialPurchaseAmount),
+    purchaseDate: new Date(formData.purchaseDate),
+    expiryDate: new Date(formData.expiryDate),
+    assignedTo: formData.assignedTo || null,
+  };
 
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(medicineData),
-      });
+  await addMedicine(medicineData);
 
-      const data = await response.json();
+  setMessage("Medicine added successfully!");
 
-      if (!response.ok) {
-        throw new Error(data.message || "Unable to add medicine.");
-      }
+  setTimeout(() => {
+    navigate("/medicines");
+  }, 1200);
 
-      setMessage("Medicine added successfully!");
-
-      setTimeout(() => {
-        navigate("/medicines");
-      }, 1200);
-
-    } catch (err) {
-      setError(err.message || "Something went wrong.");
-    } finally {
-      setLoading(false);
-    }
+} catch (err) {
+  setError(err.message || "Something went wrong.");
+} finally {
+  setLoading(false);
+}
   };
 
   return (

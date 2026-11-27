@@ -1,9 +1,30 @@
 
 const API_URL = "https://medishare-zp75.onrender.com/api/medicines";
 
+// Get the token saved after login
+const getAuthHeaders = (includeJson = false) => {
+  const authData = JSON.parse(
+    localStorage.getItem("medishare_auth") || "null"
+  );
+
+  const token = authData?.token;
+
+  if (!token) {
+    throw new Error("Please sign in again.");
+  }
+
+  return {
+    ...(includeJson ? { "Content-Type": "application/json" } : {}),
+    Authorization: `Bearer ${token}`,
+  };
+};
+
+
 // Get medicines grouped by expiry priority
 export const getPriorityMedicines = async () => {
-  const response = await fetch(`${API_URL}/priority`);
+  const response = await fetch(`${API_URL}/priority`, {
+    headers: getAuthHeaders(),
+  });
 
   if (!response.ok) {
     throw new Error("Unable to load priority medicines.");
@@ -12,9 +33,12 @@ export const getPriorityMedicines = async () => {
   return await response.json();
 };
 
-// Get all medicines
+
+// Get all medicines belonging to the logged-in user
 export const getAllMedicines = async () => {
-  const response = await fetch(API_URL);
+  const response = await fetch(API_URL, {
+    headers: getAuthHeaders(),
+  });
 
   if (!response.ok) {
     throw new Error("Unable to load medicines.");
@@ -23,13 +47,12 @@ export const getAllMedicines = async () => {
   return await response.json();
 };
 
+
 // Add a new medicine
 export const addMedicine = async (medicineData) => {
   const response = await fetch(API_URL, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: getAuthHeaders(true),
     body: JSON.stringify(medicineData),
   });
 
@@ -42,13 +65,12 @@ export const addMedicine = async (medicineData) => {
   return data;
 };
 
+
 // Update an existing medicine
 export const updateMedicine = async (id, medicineData) => {
   const response = await fetch(`${API_URL}/${id}`, {
     method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: getAuthHeaders(true),
     body: JSON.stringify(medicineData),
   });
 
@@ -61,10 +83,12 @@ export const updateMedicine = async (id, medicineData) => {
   return data;
 };
 
+
 // Delete a medicine
 export const deleteMedicine = async (id) => {
   const response = await fetch(`${API_URL}/${id}`, {
     method: "DELETE",
+    headers: getAuthHeaders(),
   });
 
   const data = await response.json();
@@ -76,13 +100,12 @@ export const deleteMedicine = async (id) => {
   return data;
 };
 
-// Refill medicine and record total purchase amount
+
+// Refill medicine
 export const refillMedicine = async (id, quantityAdded, amountPaid) => {
   const response = await fetch(`${API_URL}/${id}/refill`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: getAuthHeaders(true),
     body: JSON.stringify({
       quantityAdded: Number(quantityAdded),
       amountPaid: Number(amountPaid),

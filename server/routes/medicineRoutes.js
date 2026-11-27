@@ -1,7 +1,12 @@
 
 const express = require("express");
 const router = express.Router();
+
 const Medicine = require("../models/Medicine");
+const auth = require("../Middleware/auth");
+
+// Require a valid login token for EVERY route in this file.
+router.use(auth);
 
 // Calculate medicine expiry information
 const getExpiryInfo = (expiryDate) => {
@@ -37,7 +42,7 @@ const getExpiryInfo = (expiryDate) => {
 };
 
 
-// 1. ADD MEDICINE AND RECORD INITIAL PURCHASE EXPENSE
+// 1. ADD MEDICINE
 router.post("/", async (req, res) => {
     try {
         const initialPurchaseAmount = Number(
@@ -58,7 +63,8 @@ router.post("/", async (req, res) => {
 
         const medicine = new Medicine({
             ...req.body,
-            initialPurchaseAmount
+            initialPurchaseAmount,
+            user: req.userId
         });
 
         const savedMedicine = await medicine.save();
@@ -69,6 +75,7 @@ router.post("/", async (req, res) => {
         });
 
     } catch (error) {
+        console.error("Add medicine error:", error);
         res.status(400).json({
             message: error.message
         });
@@ -76,10 +83,12 @@ router.post("/", async (req, res) => {
 });
 
 
-// 2. VIEW ALL MEDICINES
+// 2. VIEW ONLY THE LOGGED-IN USER'S MEDICINES
 router.get("/", async (req, res) => {
     try {
-        const medicines = await Medicine.find();
+        const medicines = await Medicine.find({
+            user: req.userId
+        });
 
         const updatedMedicines = medicines.map((medicine) => ({
             ...medicine.toObject(),
@@ -96,10 +105,12 @@ router.get("/", async (req, res) => {
 });
 
 
-// 3. PRIORITY INVENTORY
+// 3. PRIORITY INVENTORY — ONLY THIS USER'S MEDICINES
 router.get("/priority", async (req, res) => {
     try {
-        const medicines = await Medicine.find();
+        const medicines = await Medicine.find({
+            user: req.userId
+        });
 
         const categorizedMedicines = {
             expired: [],
@@ -145,16 +156,13 @@ router.get("/priority", async (req, res) => {
 });
 
 
-// 4. REFILL MEDICINE AND RECORD PURCHASE EXPENSE
+// 4. REFILL — ONLY IF THE MEDICINE BELONGS TO THIS USER
 router.post("/:id/refill", async (req, res) => {
     try {
         const quantityAdded = Number(req.body.quantityAdded);
         const amountPaid = Number(req.body.amountPaid);
 
-        if (
-            !Number.isFinite(quantityAdded) ||
-            quantityAdded <= 0
-        ) {
+        if (!Number.isFinite(quantityAdded) || quantityAdded <= 0) {
             return res.status(400).json({
                 message: "Refill quantity must be greater than zero."
             });
@@ -172,7 +180,10 @@ router.post("/:id/refill", async (req, res) => {
             });
         }
 
-        const medicine = await Medicine.findById(req.params.id);
+        const medicine = await Medicine.findOne({
+            _id: req.params.id,
+            user: req.userId
+        });
 
         if (!medicine) {
             return res.status(404).json({
@@ -208,10 +219,13 @@ router.post("/:id/refill", async (req, res) => {
 });
 
 
-// 5. VIEW MEDICINE BY ID
+// 5. VIEW ONE MEDICINE — CHECK ITS OWNER
 router.get("/:id", async (req, res) => {
     try {
-        const medicine = await Medicine.findById(req.params.id);
+        const medicine = await Medicine.findOne({
+            _id: req.params.id,
+            user: req.userId
+        });
 
         if (!medicine) {
             return res.status(404).json({
@@ -234,12 +248,38 @@ router.get("/:id", async (req, res) => {
 });
 
 
-// 6. UPDATE MEDICINE
+// 6. UPDATE — ONLY THIS USER'S MEDICINE
 router.put("/:id", async (req, res) => {
     try {
-        const medicine = await Medicine.findByIdAndUpdate(
-            req.params.id,
-            req.body,
+        // Only allow normal medicine fields to be updated.
+        // The owner field must never be changed by the frontend.
+        const allowedFields = [
+            "medicineName",
+            "quantity",
+            "unit",
+            "batchNumber",
+            "purchaseDate",
+            "expiryDate",
+            "price",
+            "initialPurchaseAmount",
+            "storageLocation",
+            "assignedTo"
+        ];
+
+        const updates = {};
+
+        allowedFields.forEach((field) => {
+            if (req.body[field] !== undefined) {
+                updates[field] = req.body[field];
+            }
+        });
+
+        const medicine = await Medicine.findOneAndUpdate(
+            {
+                _id: req.params.id,
+                user: req.userId
+            },
+            updates,
             {
                 new: true,
                 runValidators: true
@@ -265,12 +305,13 @@ router.put("/:id", async (req, res) => {
 });
 
 
-// 7. DELETE MEDICINE
+// 7. DELETE — ONLY THIS USER'S MEDICINE
 router.delete("/:id", async (req, res) => {
     try {
-        const medicine = await Medicine.findByIdAndDelete(
-            req.params.id
-        );
+        const medicine = await Medicine.findOneAndDelete({
+            _id: req.params.id,
+            user: req.userId
+        });
 
         if (!medicine) {
             return res.status(404).json({
@@ -288,6 +329,5 @@ router.delete("/:id", async (req, res) => {
         });
     }
 });
-
 
 module.exports = router;

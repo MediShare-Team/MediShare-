@@ -5,6 +5,7 @@ const cors = require("cors");
 require("dotenv").config();
 
 const medicineRoutes = require("./routes/medicineRoutes");
+const authRoutes = require("./routes/authRoutes");
 const familyRoutes = require("./routes/familyRoutes");
 const aiMedicineRoutes = require("./routes/aiMedicineRoutes");
 
@@ -14,6 +15,7 @@ app.use(cors());
 
 // Allow medicine images to be sent as Base64 JSON.
 app.use(express.json({ limit: "12mb" }));
+app.use("/api/auth", authRoutes);
 
 // Medicine APIs
 app.use("/api/medicines", medicineRoutes);

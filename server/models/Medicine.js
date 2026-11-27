@@ -44,6 +44,13 @@ const medicineSchema = new mongoose.Schema({
     required: true,
     trim: true
   },
+    // USER WHO OWNS THIS MEDICINE
+  user: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    required: true,
+    index: true
+  },
 
   quantity: {
     type: Number,
