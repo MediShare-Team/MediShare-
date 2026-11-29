@@ -1,13 +1,25 @@
 
 const express = require("express");
 const router = express.Router();
+
 const Family = require("../models/Family");
-console.log("Family routes loaded successfully!");
+const auth = require("../Middleware/auth");
+
+// Require login for ALL family routes
+router.use(auth);
 
 // 1. ADD FAMILY MEMBER
 router.post("/", async (req, res) => {
     try {
-        const member = new Family(req.body);
+        const { name, relation, age, email } = req.body;
+
+        const member = new Family({
+            name,
+            relation,
+            age,
+            email,
+            user: req.userId
+        });
 
         const savedMember = await member.save();
 
@@ -25,12 +37,14 @@ router.post("/", async (req, res) => {
 // 2. GET ALL FAMILY MEMBERS
 router.get("/", async (req, res) => {
     try {
-        const members = await Family.find().sort({ createdAt: 1 });
+        const members = await Family.find({
+            user: req.userId
+        }).sort({ createdAt: 1 });
 
         res.status(200).json(members);
     } catch (error) {
         res.status(500).json({
-            message: error.message
+            message: "Unable to load family members."
         });
     }
 });
@@ -38,7 +52,10 @@ router.get("/", async (req, res) => {
 // 3. GET FAMILY MEMBER BY ID
 router.get("/:id", async (req, res) => {
     try {
-        const member = await Family.findById(req.params.id);
+        const member = await Family.findOne({
+            _id: req.params.id,
+            user: req.userId
+        });
 
         if (!member) {
             return res.status(404).json({
@@ -49,7 +66,7 @@ router.get("/:id", async (req, res) => {
         res.status(200).json(member);
     } catch (error) {
         res.status(400).json({
-            message: error.message
+            message: "Invalid family member ID."
         });
     }
 });
@@ -57,9 +74,19 @@ router.get("/:id", async (req, res) => {
 // 4. UPDATE FAMILY MEMBER
 router.put("/:id", async (req, res) => {
     try {
-        const member = await Family.findByIdAndUpdate(
-            req.params.id,
-            req.body,
+        const { name, relation, age, email } = req.body;
+
+        const member = await Family.findOneAndUpdate(
+            {
+                _id: req.params.id,
+                user: req.userId
+            },
+            {
+                name,
+                relation,
+                age,
+                email
+            },
             {
                 new: true,
                 runValidators: true
@@ -86,7 +113,10 @@ router.put("/:id", async (req, res) => {
 // 5. DELETE FAMILY MEMBER
 router.delete("/:id", async (req, res) => {
     try {
-        const member = await Family.findByIdAndDelete(req.params.id);
+        const member = await Family.findOneAndDelete({
+            _id: req.params.id,
+            user: req.userId
+        });
 
         if (!member) {
             return res.status(404).json({

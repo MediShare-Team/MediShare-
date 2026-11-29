@@ -1,5 +1,7 @@
 
-const API_URL = "https://medishare-zp75.onrender.com/api/medicines";
+import API_BASE_URL from "./api";
+
+const API_URL = `${API_BASE_URL}/api/medicines`;
 
 // Get the token saved after login
 const getAuthHeaders = (includeJson = false) => {

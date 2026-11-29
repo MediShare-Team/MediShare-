@@ -3,9 +3,10 @@ const express = require("express");
 const router = express.Router();
 
 const Medicine = require("../models/Medicine");
+const Family = require("../models/Family");
 const auth = require("../Middleware/auth");
 
-// Require a valid login token for EVERY route in this file.
+// Require a valid login token for EVERY route.
 router.use(auth);
 
 // Calculate medicine expiry information
@@ -41,6 +42,25 @@ const getExpiryInfo = (expiryDate) => {
     return { daysLeft, expiryStatus };
 };
 
+// Verify family member ownership
+const validateFamilyAssignment = async (assignedTo, userId) => {
+    // No family member assigned
+    if (
+        assignedTo === undefined ||
+        assignedTo === null ||
+        assignedTo === ""
+    ) {
+        return true;
+    }
+
+    // Check whether the family member belongs to this user
+    const familyMember = await Family.findOne({
+        _id: assignedTo,
+        user: userId
+    });
+
+    return Boolean(familyMember);
+};
 
 // 1. ADD MEDICINE
 router.post("/", async (req, res) => {
@@ -61,6 +81,24 @@ router.post("/", async (req, res) => {
             });
         }
 
+        // Validate family member assignment, if provided
+        if (
+            req.body.assignedTo !== undefined &&
+            req.body.assignedTo !== null &&
+            req.body.assignedTo !== ""
+        ) {
+            const isValid = await validateFamilyAssignment(
+                req.body.assignedTo,
+                req.userId
+            );
+
+            if (!isValid) {
+                return res.status(403).json({
+                    message: "You cannot assign medicine to another user's family member."
+                });
+            }
+        }
+
         const medicine = new Medicine({
             ...req.body,
             initialPurchaseAmount,
@@ -76,12 +114,12 @@ router.post("/", async (req, res) => {
 
     } catch (error) {
         console.error("Add medicine error:", error);
+
         res.status(400).json({
             message: error.message
         });
     }
 });
-
 
 // 2. VIEW ONLY THE LOGGED-IN USER'S MEDICINES
 router.get("/", async (req, res) => {
@@ -104,8 +142,8 @@ router.get("/", async (req, res) => {
     }
 });
 
-
-// 3. PRIORITY INVENTORY — ONLY THIS USER'S MEDICINES
+// 3. PRIORITY INVENTORY
+// Only the logged-in user's medicines
 router.get("/priority", async (req, res) => {
     try {
         const medicines = await Medicine.find({
@@ -155,8 +193,8 @@ router.get("/priority", async (req, res) => {
     }
 });
 
-
-// 4. REFILL — ONLY IF THE MEDICINE BELONGS TO THIS USER
+// 4. REFILL MEDICINE
+// Only the medicine owner can refill it
 router.post("/:id/refill", async (req, res) => {
     try {
         const quantityAdded = Number(req.body.quantityAdded);
@@ -218,8 +256,7 @@ router.post("/:id/refill", async (req, res) => {
     }
 });
 
-
-// 5. VIEW ONE MEDICINE — CHECK ITS OWNER
+// 5. VIEW ONE MEDICINE
 router.get("/:id", async (req, res) => {
     try {
         const medicine = await Medicine.findOne({
@@ -229,7 +266,7 @@ router.get("/:id", async (req, res) => {
 
         if (!medicine) {
             return res.status(404).json({
-                message: "Medicine not found"
+                message: "Medicine not found."
             });
         }
 
@@ -247,12 +284,10 @@ router.get("/:id", async (req, res) => {
     }
 });
 
-
-// 6. UPDATE — ONLY THIS USER'S MEDICINE
+// 6. UPDATE MEDICINE
 router.put("/:id", async (req, res) => {
     try {
-        // Only allow normal medicine fields to be updated.
-        // The owner field must never be changed by the frontend.
+        // Only allow permitted medicine fields
         const allowedFields = [
             "medicineName",
             "quantity",
@@ -274,6 +309,22 @@ router.put("/:id", async (req, res) => {
             }
         });
 
+        // Validate family member assignment if it is being changed
+        if (
+            Object.prototype.hasOwnProperty.call(updates, "assignedTo")
+        ) {
+            const isValid = await validateFamilyAssignment(
+                updates.assignedTo,
+                req.userId
+            );
+
+            if (!isValid) {
+                return res.status(403).json({
+                    message: "You cannot assign medicine to another user's family member."
+                });
+            }
+        }
+
         const medicine = await Medicine.findOneAndUpdate(
             {
                 _id: req.params.id,
@@ -288,7 +339,7 @@ router.put("/:id", async (req, res) => {
 
         if (!medicine) {
             return res.status(404).json({
-                message: "Medicine not found"
+                message: "Medicine not found."
             });
         }
 
@@ -304,8 +355,7 @@ router.put("/:id", async (req, res) => {
     }
 });
 
-
-// 7. DELETE — ONLY THIS USER'S MEDICINE
+// 7. DELETE MEDICINE
 router.delete("/:id", async (req, res) => {
     try {
         const medicine = await Medicine.findOneAndDelete({
@@ -315,7 +365,7 @@ router.delete("/:id", async (req, res) => {
 
         if (!medicine) {
             return res.status(404).json({
-                message: "Medicine not found"
+                message: "Medicine not found."
             });
         }
 

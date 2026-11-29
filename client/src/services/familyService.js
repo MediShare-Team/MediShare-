@@ -1,9 +1,31 @@
 
-const API_URL = "https://medishare-zp75.onrender.com/api/family";
+import API_BASE_URL from "./api";
+
+const API_URL = `${API_BASE_URL}/api/family`;
+
+// Get authentication token
+const getAuthHeaders = (includeJson = false) => {
+    const authData = JSON.parse(
+        localStorage.getItem("medishare_auth") || "null"
+    );
+
+    const token = authData?.token;
+
+    if (!token) {
+        throw new Error("Please sign in again.");
+    }
+
+    return {
+        ...(includeJson ? { "Content-Type": "application/json" } : {}),
+        Authorization: `Bearer ${token}`
+    };
+};
 
 // Get all family members
 export const getFamilyMembers = async () => {
-    const response = await fetch(API_URL);
+    const response = await fetch(API_URL, {
+        headers: getAuthHeaders()
+    });
 
     if (!response.ok) {
         throw new Error("Unable to load family members.");
@@ -16,9 +38,7 @@ export const getFamilyMembers = async () => {
 export const addFamilyMember = async (memberData) => {
     const response = await fetch(API_URL, {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
+        headers: getAuthHeaders(true),
         body: JSON.stringify(memberData)
     });
 
@@ -35,9 +55,7 @@ export const addFamilyMember = async (memberData) => {
 export const updateFamilyMember = async (id, memberData) => {
     const response = await fetch(`${API_URL}/${id}`, {
         method: "PUT",
-        headers: {
-            "Content-Type": "application/json"
-        },
+        headers: getAuthHeaders(true),
         body: JSON.stringify(memberData)
     });
 
@@ -53,7 +71,8 @@ export const updateFamilyMember = async (id, memberData) => {
 // Delete a family member
 export const deleteFamilyMember = async (id) => {
     const response = await fetch(`${API_URL}/${id}`, {
-        method: "DELETE"
+        method: "DELETE",
+        headers: getAuthHeaders()
     });
 
     const data = await response.json();

@@ -15,6 +15,14 @@ const familySchema = new mongoose.Schema(
             trim: true
         },
 
+        user: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            required: true,
+            index: true
+        },
+
+
         age: {
             type: Number,
             required: true,
