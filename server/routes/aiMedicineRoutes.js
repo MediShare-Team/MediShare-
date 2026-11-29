@@ -1,9 +1,9 @@
-
+const auth = require("../Middleware/auth");
 const express = require("express");
 const router = express.Router();
 
 // Gemini image analysis endpoint
-router.post("/scan", async (req, res) => {
+router.post("/scan", auth, async (req, res) => {
   try {
     const { imageBase64, mimeType } = req.body;
 
