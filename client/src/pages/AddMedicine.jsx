@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import { getFamilyMembers } from "../services/familyService";
 import { addMedicine } from "../services/medicineService";
 
-
 function AddMedicine() {
   const navigate = useNavigate();
 
@@ -15,8 +14,7 @@ function AddMedicine() {
     batchNumber: "",
     purchaseDate: "",
     expiryDate: "",
-    price: "",
-    initialPurchaseAmount: "",
+    totalPrice: "",
     storageLocation: "",
     assignedTo: "",
   });
@@ -67,39 +65,46 @@ function AddMedicine() {
 
     if (
       Number(formData.quantity) <= 0 ||
-      Number(formData.price) < 0 ||
-      Number(formData.initialPurchaseAmount) < 0
+      formData.totalPrice === "" ||
+      !Number.isFinite(Number(formData.totalPrice)) ||
+      Number(formData.totalPrice) < 0
     ) {
-      setError("Enter valid quantity and purchase amounts.");
+      setError("Enter a valid quantity and total price.");
       return;
     }
 
     try {
-  setLoading(true);
+      setLoading(true);
 
-  const medicineData = {
-    ...formData,
-    quantity: Number(formData.quantity),
-    price: Number(formData.price),
-    initialPurchaseAmount: Number(formData.initialPurchaseAmount),
-    purchaseDate: new Date(formData.purchaseDate),
-    expiryDate: new Date(formData.expiryDate),
-    assignedTo: formData.assignedTo || null,
-  };
+      const quantity = Number(formData.quantity);
+      const totalPrice = Number(formData.totalPrice);
 
-  await addMedicine(medicineData);
+      const medicineData = {
+        medicineName: formData.medicineName,
+        quantity,
+        unit: formData.unit,
+        batchNumber: formData.batchNumber,
+        purchaseDate: new Date(formData.purchaseDate),
+        expiryDate: new Date(formData.expiryDate),
+        price: totalPrice / quantity,
+        initialPurchaseAmount: totalPrice,
+        storageLocation: formData.storageLocation,
+        assignedTo: formData.assignedTo || null,
+      };
 
-  setMessage("Medicine added successfully!");
+      await addMedicine(medicineData);
 
-  setTimeout(() => {
-    navigate("/medicines");
-  }, 1200);
+      setMessage("Medicine added successfully!");
 
-} catch (err) {
-  setError(err.message || "Something went wrong.");
-} finally {
-  setLoading(false);
-}
+      setTimeout(() => {
+        navigate("/medicines");
+      }, 1200);
+
+    } catch (err) {
+      setError(err.message || "Something went wrong.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -216,29 +221,15 @@ function AddMedicine() {
             </div>
 
             <div className="form-group">
-              <label>Price (₹) *</label>
+              <label>Total Price (₹) *</label>
               <input
                 type="number"
-                name="price"
-                value={formData.price}
+                name="totalPrice"
+                value={formData.totalPrice}
                 onChange={handleChange}
                 min="0"
                 step="0.01"
-                placeholder="Enter price"
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label>Initial purchase amount (₹) *</label>
-              <input
-                type="number"
-                name="initialPurchaseAmount"
-                value={formData.initialPurchaseAmount}
-                onChange={handleChange}
-                min="0"
-                step="0.01"
-                placeholder="Total amount paid for this purchase"
+                placeholder="Enter total amount paid"
                 required
               />
               <small style={{ color: "#777F7B" }}>
@@ -275,7 +266,9 @@ function AddMedicine() {
                 onChange={handleChange}
                 disabled={loadingMembers}
               >
-                <option value="">Unassigned / Shared household</option>
+                <option value="">
+                  Unassigned / Shared household
+                </option>
 
                 {familyMembers.map((member) => (
                   <option key={member._id} value={member._id}>

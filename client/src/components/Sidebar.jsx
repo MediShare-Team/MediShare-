@@ -15,7 +15,6 @@ const smartTools = [
   { name: "Medicine Passport", path: "/medicine-passport", icon: "▣" },
   { name: "Prescription Scanner", path: "/prescription-scanner", icon: "▤" },
   { name: "Smart Storage", path: "/smart-storage", icon: "⌂" },
-  { name: "AI Medicine Scanner", path: "/ai-medicine-scanner", icon: "⌕" },
 ];
 
 function Sidebar() {
