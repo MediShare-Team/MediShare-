@@ -22,7 +22,7 @@ import MedicinePassport from "./pages/MedicinePassport";
 import MedicineQRScanner from "./pages/MedicineQRScanner";
 import PrescriptionScanner from "./pages/PrescriptionScanner";
 import SmartStorage from "./pages/SmartStorage";
-import AIMedicineScanner from "./pages/AIMedicineScanner";
+
 
 import Login from "./login";
 import API_BASE_URL from "./services/api";
@@ -72,10 +72,6 @@ function AppLayout({ auth, onLogout }) {
             element={<SmartStorage />}
           />
 
-          <Route
-            path="/ai-medicine-scanner"
-            element={<AIMedicineScanner />}
-          />
 
           <Route
             path="*"
