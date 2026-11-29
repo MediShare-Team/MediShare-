@@ -4,7 +4,6 @@ import {
   getAllMedicines,
   updateMedicine,
   deleteMedicine,
-  refillMedicine,
 } from "../services/medicineService";
 
 function Medicines() {
@@ -17,13 +16,6 @@ function Medicines() {
   const [editingMedicine, setEditingMedicine] = useState(null);
   const [editData, setEditData] = useState({});
 
-  // REFILL STATES
-  const [refillingMedicine, setRefillingMedicine] = useState(null);
-  const [refillQuantity, setRefillQuantity] = useState("");
-  const [refillAmountPaid, setRefillAmountPaid] = useState("");
-
-  // REFILL HISTORY STATE
-  const [viewingHistoryMedicine, setViewingHistoryMedicine] = useState(null);
 
   // LOAD MEDICINES
   const loadMedicines = async () => {
@@ -183,54 +175,7 @@ function Medicines() {
     }
   };
 
-  // OPEN REFILL FORM
-  const handleOpenRefill = (medicine) => {
-    setRefillingMedicine(medicine);
-    setRefillQuantity("");
-    setRefillAmountPaid("");
-  };
 
-  // CLOSE REFILL FORM
-  const handleCloseRefill = () => {
-    setRefillingMedicine(null);
-    setRefillQuantity("");
-    setRefillAmountPaid("");
-  };
-
-  // REFILL MEDICINE AND RECORD PURCHASE EXPENSE
-  const handleRefill = async (e) => {
-    e.preventDefault();
-
-    const quantity = Number(refillQuantity);
-    const amountPaid = Number(refillAmountPaid);
-
-    if (!Number.isFinite(quantity) || quantity <= 0) {
-      alert("Please enter a valid refill quantity.");
-      return;
-    }
-
-    if (
-      refillAmountPaid.trim() === "" ||
-      !Number.isFinite(amountPaid) ||
-      amountPaid < 0
-    ) {
-      alert("Please enter a valid total purchase amount.");
-      return;
-    }
-
-    try {
-      const id = refillingMedicine._id || refillingMedicine.id;
-
-      await refillMedicine(id, quantity, amountPaid);
-
-      alert("Medicine refilled and purchase expense recorded successfully!");
-
-      handleCloseRefill();
-      await loadMedicines();
-    } catch (err) {
-      alert(err.message || "Unable to refill medicine.");
-    }
-  };
 
   // DELETE MEDICINE
   const handleDelete = async (medicine) => {
@@ -266,13 +211,6 @@ function Medicines() {
   const lowStockCount = medicines.filter(
     (m) => isLowStock(m)
   ).length;
-
-  const calculatedUnitCost =
-    Number(refillQuantity) > 0 &&
-    refillAmountPaid !== "" &&
-    Number(refillAmountPaid) >= 0
-      ? Number(refillAmountPaid) / Number(refillQuantity)
-      : null;
 
   // PAGE UI
   return (
@@ -496,38 +434,6 @@ function Medicines() {
                         <div className="medicine-actions">
 
                           <button
-                            onClick={() => handleOpenRefill(medicine)}
-                            style={{
-                              background: "#E8F5ED",
-                              color: "#26734D",
-                              border: "none",
-                              borderRadius: "6px",
-                              padding: "7px 10px",
-                              cursor: "pointer",
-                              fontSize: "11px",
-                              fontWeight: 600,
-                            }}
-                          >
-                            + Refill
-                          </button>
-
-                          <button
-                            onClick={() => setViewingHistoryMedicine(medicine)}
-                            style={{
-                              background: "#EAF0F8",
-                              color: "#42648A",
-                              border: "none",
-                              borderRadius: "6px",
-                              padding: "7px 10px",
-                              cursor: "pointer",
-                              fontSize: "11px",
-                              fontWeight: 600,
-                            }}
-                          >
-                            History
-                          </button>
-
-                          <button
                             onClick={() => handleEdit(medicine)}
                           >
                             Edit
@@ -579,282 +485,6 @@ function Medicines() {
             </li>
           </ul>
         </div>
-
-        {/* REFILL MEDICINE MODAL */}
-        {refillingMedicine && (
-          <div className="edit-overlay">
-
-            <div className="edit-modal">
-
-              <h2>Refill Medicine</h2>
-
-              <p style={{ color: "#777F7B", marginBottom: "15px" }}>
-                {refillingMedicine.medicineName}
-              </p>
-
-              <div
-                style={{
-                  background: "#F2F7F3",
-                  padding: "14px",
-                  borderRadius: "9px",
-                  marginBottom: "18px",
-                }}
-              >
-                <p>Current stock</p>
-
-                <h2 style={{ color: "#26734D" }}>
-                  {refillingMedicine.quantity}{" "}
-                  {refillingMedicine.unit}
-                </h2>
-              </div>
-
-              <form onSubmit={handleRefill}>
-
-                <div className="form-group">
-
-                  <label>Quantity to add</label>
-
-                  <input
-                    type="number"
-                    min="0.01"
-                    step="any"
-                    placeholder="Enter purchased quantity"
-                    value={refillQuantity}
-                    onChange={(e) => setRefillQuantity(e.target.value)}
-                    required
-                  />
-
-                </div>
-
-                <div className="form-group">
-
-                  <label>Total amount paid (₹)</label>
-
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    placeholder="Enter total purchase amount"
-                    value={refillAmountPaid}
-                    onChange={(e) => setRefillAmountPaid(e.target.value)}
-                    required
-                  />
-
-                </div>
-
-                {/* PURCHASE COST PREVIEW */}
-                {calculatedUnitCost !== null && (
-                  <div
-                    style={{
-                      background: "#EAF0F8",
-                      padding: "12px",
-                      borderRadius: "8px",
-                      marginBottom: "15px",
-                    }}
-                  >
-                    <p style={{ marginBottom: "8px" }}>
-                      Purchase summary
-                    </p>
-
-                    <p>
-                      Updated stock:{" "}
-                      <strong>
-                        {Number(refillingMedicine.quantity) +
-                          Number(refillQuantity)}{" "}
-                        {refillingMedicine.unit}
-                      </strong>
-                    </p>
-
-                    <p>
-                      Total amount:{" "}
-                      <strong>
-                        ₹{Number(refillAmountPaid).toFixed(2)}
-                      </strong>
-                    </p>
-
-                    <p>
-                      Cost per unit:{" "}
-                      <strong>
-                        ₹{calculatedUnitCost.toFixed(2)}
-                      </strong>
-                    </p>
-                  </div>
-                )}
-
-                <div className="form-actions">
-
-                  <button
-                    type="button"
-                    className="cancel-button"
-                    onClick={handleCloseRefill}
-                  >
-                    Cancel
-                  </button>
-
-                  <button
-                    type="submit"
-                    className="primary-button"
-                  >
-                    Confirm Refill
-                  </button>
-
-                </div>
-
-              </form>
-
-            </div>
-          </div>
-        )}
-
-        {/* REFILL HISTORY MODAL */}
-        {viewingHistoryMedicine && (
-          <div className="edit-overlay">
-
-            <div
-              className="edit-modal"
-              style={{
-                maxWidth: "750px",
-                maxHeight: "85vh",
-                overflowY: "auto",
-              }}
-            >
-
-              <h2>Refill History</h2>
-
-              <p style={{ color: "#777F7B", marginBottom: "18px" }}>
-                {viewingHistoryMedicine.medicineName}
-              </p>
-
-              <div
-                style={{
-                  background: "#F2F7F3",
-                  padding: "14px",
-                  borderRadius: "9px",
-                  marginBottom: "18px",
-                }}
-              >
-                <span>Current stock</span>
-
-                <h2 style={{ color: "#26734D" }}>
-                  {viewingHistoryMedicine.quantity}{" "}
-                  {viewingHistoryMedicine.unit}
-                </h2>
-              </div>
-
-              {viewingHistoryMedicine.refillHistory &&
-              viewingHistoryMedicine.refillHistory.length > 0 ? (
-
-                <div style={{ overflowX: "auto" }}>
-
-                  <table
-                    style={{
-                      width: "100%",
-                      borderCollapse: "collapse",
-                      textAlign: "left",
-                      fontSize: "13px",
-                    }}
-                  >
-
-                    <thead>
-                      <tr style={{ background: "#F3F5F2" }}>
-                        <th style={{ padding: "12px" }}>Date</th>
-                        <th style={{ padding: "12px" }}>Previous</th>
-                        <th style={{ padding: "12px" }}>Added</th>
-                        <th style={{ padding: "12px" }}>New stock</th>
-                        <th style={{ padding: "12px" }}>Amount paid</th>
-                        <th style={{ padding: "12px" }}>Cost / unit</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {[...viewingHistoryMedicine.refillHistory]
-                        .reverse()
-                        .map((record, index) => {
-                          const amountPaid = Number(record.amountPaid || 0);
-                          const quantityAdded = Number(record.quantityAdded || 0);
-
-                          const unitCost =
-                            quantityAdded > 0
-                              ? amountPaid / quantityAdded
-                              : 0;
-
-                          return (
-                            <tr key={record._id || index}>
-
-                              <td style={{ padding: "12px" }}>
-                                {record.refillDate
-                                  ? new Date(
-                                      record.refillDate
-                                    ).toLocaleDateString("en-IN")
-                                  : "—"}
-                              </td>
-
-                              <td style={{ padding: "12px" }}>
-                                {record.previousQuantity}{" "}
-                                {viewingHistoryMedicine.unit}
-                              </td>
-
-                              <td
-                                style={{
-                                  padding: "12px",
-                                  color: "#26734D",
-                                  fontWeight: 700,
-                                }}
-                              >
-                                +{record.quantityAdded}{" "}
-                                {viewingHistoryMedicine.unit}
-                              </td>
-
-                              <td style={{ padding: "12px" }}>
-                                {record.newQuantity}{" "}
-                                {viewingHistoryMedicine.unit}
-                              </td>
-
-                              <td style={{ padding: "12px" }}>
-                                ₹{amountPaid.toFixed(2)}
-                              </td>
-
-                              <td style={{ padding: "12px" }}>
-                                ₹{unitCost.toFixed(2)}
-                              </td>
-
-                            </tr>
-                          );
-                        })}
-                    </tbody>
-
-                  </table>
-
-                </div>
-
-              ) : (
-                <div
-                  style={{
-                    textAlign: "center",
-                    padding: "30px 10px",
-                    color: "#777F7B",
-                  }}
-                >
-                  <h3>No refill history yet</h3>
-                  <p>Refill records will appear here after replenishment.</p>
-                </div>
-              )}
-
-              <div className="form-actions">
-
-                <button
-                  type="button"
-                  className="cancel-button"
-                  onClick={() => setViewingHistoryMedicine(null)}
-                >
-                  Close
-                </button>
-
-              </div>
-
-            </div>
-          </div>
-        )}
 
         {/* EDIT MEDICINE MODAL */}
         {editingMedicine && (
