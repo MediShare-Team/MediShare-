@@ -153,42 +153,23 @@ function WastageTrends() {
       );
   }, [medicines]);
 
-  // PURCHASE TRANSACTIONS
+  // INITIAL PURCHASE TRANSACTIONS
   const purchaseTransactions = useMemo(() => {
-    const transactions = [];
-
-    medicines.forEach((medicine) => {
-      const initialAmount = Number(medicine.initialPurchaseAmount) || 0;
-
-      transactions.push({
-        medicineId: medicine._id,
-        medicineName: medicine.medicineName,
-        type: "Initial Purchase",
-        date: medicine.purchaseDate,
-        amount: initialAmount,
-        quantity: Number(medicine.quantity) || 0,
-        recorded: medicine.initialPurchaseAmount !== undefined &&
-          medicine.initialPurchaseAmount !== null,
-      });
-
-      (medicine.refillHistory || []).forEach((refill) => {
-        transactions.push({
-          medicineId: medicine._id,
-          medicineName: medicine.medicineName,
-          type: "Refill",
-          date: refill.refillDate,
-          amount: Number(refill.amountPaid) || 0,
-          quantity: Number(refill.quantityAdded) || 0,
-          recorded: refill.amountPaid !== undefined &&
-            refill.amountPaid !== null,
-        });
-      });
-    });
-
-    return transactions.sort(
+    return medicines.map((medicine) => ({
+      medicineId: medicine._id,
+      medicineName: medicine.medicineName,
+      type: "Initial Purchase",
+      date: medicine.purchaseDate,
+      amount: Number(medicine.initialPurchaseAmount) || 0,
+      quantity: Number(medicine.quantity) || 0,
+      recorded:
+        medicine.initialPurchaseAmount !== undefined &&
+        medicine.initialPurchaseAmount !== null,
+    })).sort(
       (a, b) => new Date(b.date) - new Date(a.date)
     );
   }, [medicines]);
+
 
   // EXPENSE ANALYTICS
   const expenseStats = useMemo(() => {
@@ -227,37 +208,35 @@ function WastageTrends() {
     const months = [];
 
     for (let i = 5; i >= 0; i--) {
-      const date = new Date(today.getFullYear(), today.getMonth() - i, 1);
+      const date = new Date(
+        today.getFullYear(),
+        today.getMonth() - i,
+        1
+      );
+
       const key = getMonthKey(date);
 
       const initial = purchaseTransactions
         .filter(
           (transaction) =>
-            transaction.type === "Initial Purchase" &&
             transaction.date &&
             getMonthKey(transaction.date) === key
         )
-        .reduce((sum, transaction) => sum + transaction.amount, 0);
-
-      const refills = purchaseTransactions
-        .filter(
-          (transaction) =>
-            transaction.type === "Refill" &&
-            transaction.date &&
-            getMonthKey(transaction.date) === key
-        )
-        .reduce((sum, transaction) => sum + transaction.amount, 0);
+        .reduce(
+          (sum, transaction) => sum + transaction.amount,
+          0
+        );
 
       months.push({
         label: getMonthLabel(date),
         initial,
-        refills,
-        total: initial + refills,
+        total: initial,
       });
     }
 
     return months;
   }, [purchaseTransactions]);
+
 
   // MEDICINE-WISE EXPENDITURE
   const medicineExpenses = useMemo(() => {
@@ -270,18 +249,12 @@ function WastageTrends() {
         grouped[id] = {
           name: transaction.medicineName,
           initial: 0,
-          refills: 0,
           total: 0,
           transactions: 0,
         };
       }
 
-      if (transaction.type === "Initial Purchase") {
-        grouped[id].initial += transaction.amount;
-      } else {
-        grouped[id].refills += transaction.amount;
-      }
-
+      grouped[id].initial += transaction.amount;
       grouped[id].total += transaction.amount;
       grouped[id].transactions++;
     });
@@ -291,41 +264,6 @@ function WastageTrends() {
     );
   }, [purchaseTransactions]);
 
-  // REFILL ANALYTICS
-  const refillStats = useMemo(() => {
-    const refills = medicines.flatMap((medicine) =>
-      (medicine.refillHistory || []).map((refill) => ({
-        medicineName: medicine.medicineName,
-        quantityAdded: Number(refill.quantityAdded) || 0,
-        amountPaid: Number(refill.amountPaid) || 0,
-        refillDate: refill.refillDate,
-      }))
-    );
-
-    const totalUnits = refills.reduce(
-      (sum, refill) => sum + refill.quantityAdded,
-      0
-    );
-
-    const medicineCounts = {};
-
-    refills.forEach((refill) => {
-      medicineCounts[refill.medicineName] =
-        (medicineCounts[refill.medicineName] || 0) + 1;
-    });
-
-    const mostFrequent = Object.entries(medicineCounts).sort(
-      (a, b) => b[1] - a[1]
-    )[0];
-
-    return {
-      refills,
-      totalUnits,
-      totalTransactions: refills.length,
-      uniqueMedicines: Object.keys(medicineCounts).length,
-      mostFrequent: mostFrequent ? mostFrequent[0] : "N/A",
-    };
-  }, [medicines]);
 
   // CSV EXPORT
   const downloadCSV = (filename, rows) => {
@@ -645,73 +583,6 @@ function WastageTrends() {
           </div>
         </div>
 
-        {/* REFILL ANALYTICS */}
-        <h2 style={headingStyle}>Refill Analytics</h2>
-        <p style={{ ...mutedStyle, marginBottom: "15px" }}>
-          Track replenishment activity across your household.
-        </p>
-
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-          gap: "14px",
-          marginBottom: "22px",
-        }}>
-          {[
-            ["Total Refill Transactions", refillStats.totalTransactions],
-            ["Total Units Replenished", refillStats.totalUnits],
-            ["Medicines Replenished", refillStats.uniqueMedicines],
-            ["Most Frequently Refilled", refillStats.mostFrequent],
-          ].map(([label, value]) => (
-            <div key={label} style={cardStyle}>
-              <div style={{ ...mutedStyle, marginBottom: "12px" }}>{label}</div>
-              <div style={{
-                color: "#477b62",
-                fontSize: label === "Most Frequently Refilled" ? "19px" : "27px",
-                fontWeight: 700,
-              }}>
-                {value}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div style={sectionStyle}>
-          <h2 style={headingStyle}>Complete Refill History</h2>
-
-          <div style={{ overflowX: "auto", marginTop: "15px" }}>
-            <table style={tableStyle}>
-              <thead>
-                <tr>
-                  <th style={thStyle}>Medicine</th>
-                  <th style={thStyle}>Date</th>
-                  <th style={thStyle}>Quantity Added</th>
-                  <th style={thStyle}>Amount Paid</th>
-                </tr>
-              </thead>
-              <tbody>
-                {refillStats.refills
-                  .slice()
-                  .sort((a, b) => new Date(b.refillDate) - new Date(a.refillDate))
-                  .map((refill, index) => (
-                    <tr key={index}>
-                      <td style={tdStyle}>{refill.medicineName}</td>
-                      <td style={tdStyle}>{formatDate(refill.refillDate)}</td>
-                      <td style={tdStyle}>{refill.quantityAdded}</td>
-                      <td style={tdStyle}>{money(refill.amountPaid)}</td>
-                    </tr>
-                  ))}
-
-                {refillStats.refills.length === 0 && (
-                  <tr>
-                    <td colSpan="4" style={emptyStyle}>No refill records available.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
         {/* EXPENSE ANALYTICS */}
         <div style={{
           marginTop: "35px",
@@ -724,7 +595,7 @@ function WastageTrends() {
             Expense Analytics
           </h2>
           <p style={mutedStyle}>
-            Track initial medicine purchases and subsequent refill expenditure.
+            Track your household's initial medicine purchase expenditure.
           </p>
         </div>
 
@@ -767,7 +638,7 @@ function WastageTrends() {
         <div style={sectionStyle}>
           <h2 style={headingStyle}>Monthly Expenditure</h2>
           <p style={{ ...mutedStyle, marginBottom: "22px" }}>
-            Initial purchases and refills over the last six months.
+            Initial medicine purchases over the last six months.
           </p>
 
           <div style={{
@@ -809,11 +680,6 @@ function WastageTrends() {
                     background: "#75a88a",
                     minHeight: month.initial > 0 ? "2px" : 0,
                   }} />
-                  <div style={{
-                    height: `${month.total ? (month.refills / month.total) * 100 : 0}%`,
-                    background: "#e2b45c",
-                    minHeight: month.refills > 0 ? "2px" : 0,
-                  }} />
                 </div>
 
                 <span style={{ fontSize: "11px", color: "#77827c" }}>
@@ -834,10 +700,6 @@ function WastageTrends() {
               <span style={{ width: "10px", height: "10px", background: "#75a88a", borderRadius: "2px" }} />
               Initial purchases
             </span>
-            <span style={{ ...mutedStyle, display: "flex", alignItems: "center", gap: "6px" }}>
-              <span style={{ width: "10px", height: "10px", background: "#e2b45c", borderRadius: "2px" }} />
-              Refills
-            </span>
           </div>
         </div>
 
@@ -845,7 +707,7 @@ function WastageTrends() {
         <div style={sectionStyle}>
           <h2 style={headingStyle}>Highest-Spending Medicines</h2>
           <p style={{ ...mutedStyle, marginBottom: "20px" }}>
-            Medicines ranked by total recorded purchase expenditure.
+            Medicines ranked by initial recorded purchase expenditure.
           </p>
 
           {medicineExpenses.slice(0, 5).map((medicine, index) => (
@@ -892,7 +754,6 @@ function WastageTrends() {
                 <tr>
                   <th style={thStyle}>Medicine</th>
                   <th style={thStyle}>Initial Purchase</th>
-                  <th style={thStyle}>Refill Expenses</th>
                   <th style={thStyle}>Total</th>
                   <th style={thStyle}>Transactions</th>
                 </tr>
@@ -902,7 +763,6 @@ function WastageTrends() {
                   <tr key={index}>
                     <td style={tdStyle}>{medicine.name}</td>
                     <td style={tdStyle}>{money(medicine.initial)}</td>
-                    <td style={tdStyle}>{money(medicine.refills)}</td>
                     <td style={{ ...tdStyle, fontWeight: 700 }}>
                       {money(medicine.total)}
                     </td>
@@ -912,7 +772,7 @@ function WastageTrends() {
 
                 {medicineExpenses.length === 0 && (
                   <tr>
-                    <td colSpan="5" style={emptyStyle}>
+                    <td colSpan="4" style={emptyStyle}>
                       No expense data available.
                     </td>
                   </tr>
@@ -935,7 +795,7 @@ function WastageTrends() {
             <div>
               <h2 style={headingStyle}>Complete Purchase History</h2>
               <p style={mutedStyle}>
-                All initial purchases and subsequent refills.
+                All recorded initial medicine purchases.
               </p>
             </div>
 
@@ -1004,8 +864,7 @@ function WastageTrends() {
             <li>Check medicines with low stock before making new purchases.</li>
             <li>Review the expiry risk table regularly to reduce medicine wastage.</li>
             <li>Compare monthly expenditure to understand household medicine spending.</li>
-            <li>Record the actual amount paid for every initial purchase and refill.</li>
-            <li>Review frequently replenished medicines to plan future purchases.</li>
+            <li>Record the actual amount paid for every medicine purchase.</li>
           </ul>
         </div>
 
