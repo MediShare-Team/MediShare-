@@ -1,5 +1,5 @@
 import { useState } from "react";
-import "./Login.css";
+import "./login.css";
 import API_BASE_URL from "./services/api";
 
 const AUTH_URL = `${API_BASE_URL}/api/auth`;
