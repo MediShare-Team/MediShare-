@@ -15,7 +15,6 @@ MediShare is a web-based medicine management application that helps individuals 
 - **Medicine Passport:** Access medicine-related information.
 - **Prescription Scanner:** Support prescription-related medicine management.
 - **Smart Storage:** Get medicine storage guidance.
-- **AI Medicine Scanner:** Use Gemini Vision API to extract medicine details from package images.
 
 ## 🛠️ Tech Stack
 
@@ -24,7 +23,6 @@ MediShare is a web-based medicine management application that helps individuals 
 | Frontend | React.js, Vite, JavaScript, CSS |
 | Backend | Node.js, Express.js |
 | Database | MongoDB Atlas, Mongoose |
-| AI Integration | Google Gemini API |
 | Development Tools | VS Code, Git, GitHub, Postman |
 | Deployment | Render |
 
