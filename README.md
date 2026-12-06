@@ -8,13 +8,32 @@ MediShare is a web-based medicine management application that helps individuals 
 - **Medicine Management:** Add, view, edit, search and delete medicines.
 - **Expiry Tracking:** Monitor expired, expiring-soon and safe medicines.
 - **Expiry Rescue:** Identify medicines that need attention before expiry.
-- **Stock & Usage Tracking:** Record medicine usage, monitor low stock and manage refills.
+- **Stock & Usage Tracking:** Record medicine usage and monitor low stock levels.
 - **Family Management:** Assign medicines to family members.
 - **Calendar:** Track important medicine expiry dates.
 - **Analytics:** Monitor medicine wastage, inventory and expenses.
 - **Medicine Passport:** Access medicine-related information.
 - **Prescription Scanner:** Support prescription-related medicine management.
 - **Smart Storage:** Get medicine storage guidance.
+
+## 🔐 Authentication & Security
+
+- User registration and login using email.
+- Email verification through a 6-digit OTP.
+- OTP-based password reset functionality.
+- OTP expiration after 5 minutes.
+- Resend cooldown and limited verification attempts.
+- Password hashing using bcrypt.
+- JWT-based authentication.
+
+## 📧 Email Verification
+
+MediShare uses Nodemailer with Gmail SMTP to send verification emails.
+
+The email service supports:
+- Signup email verification.
+- Forgot-password OTP delivery.
+- Password reset verification.
 
 ## 🛠️ Tech Stack
 
@@ -23,6 +42,8 @@ MediShare is a web-based medicine management application that helps individuals 
 | Frontend | React.js, Vite, JavaScript, CSS |
 | Backend | Node.js, Express.js |
 | Database | MongoDB Atlas, Mongoose |
+| Authentication | JWT, bcrypt |
+| Email Service | Nodemailer, Gmail SMTP |
 | Development Tools | VS Code, Git, GitHub, Postman |
 | Deployment | Render |
 
@@ -48,7 +69,14 @@ MediShare/
 │
 ├── server/
 │   ├── models/
+│   │   ├── User.js
+│   │   ├── Medicine.js
+│   │   └── EmailOtp.js
 │   ├── routes/
+│   │   └── authRoutes.js
+│   ├── utils/
+│   │   └── mailer.js
+│   ├── Middleware/
 │   ├── .env
 │   └── server.js
 │
@@ -59,58 +87,81 @@ MediShare/
 
 ## ⚙️ Installation and Setup
 
-**1. Clone the repository**
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/advitiandanur10-byte/MediShare-.git
 cd MediShare-
 ```
 
-**2. Install dependencies**
+### 2. Install dependencies
 
 Frontend:
+
 ```bash
 cd client
 npm install
 ```
 
 Backend (in a separate terminal):
+
 ```bash
 cd server
 npm install
 ```
 
-**3. Configure environment variables**
+### 3. Configure environment variables
 
-Create a `.env` file inside the `server` folder:
+Create a `.env` file inside the `server` folder.
 
 ```env
 MONGO_URI=your_mongodb_connection_string
-GEMINI_API_KEY=your_gemini_api_key
+JWT_SECRET=your_jwt_secret
+EMAIL_USER=your_gmail_address
+EMAIL_PASS=your_gmail_app_password
 PORT=5000
 ```
 
-**4. Start the application**
+Replace the example values with your own configuration.
+
+**Important:** Use a Gmail App Password for `EMAIL_PASS`. Never upload your `.env` file or expose your credentials publicly.
+
+### 4. Start the application
 
 Backend:
+
 ```bash
 cd server
 node server.js
 ```
 
 Frontend (in another terminal):
+
 ```bash
 cd client
 npm run dev
 ```
 
-Open the local URL provided by Vite, usually `http://localhost:5173`.
+Open the local URL provided by Vite, usually:
 
-**Note:** Never upload your `.env` file or expose your API keys publicly.
+```text
+http://localhost:5173
+```
+
+If your frontend uses a custom backend URL, configure `VITE_API_URL` in the frontend environment.
+
+## 🚀 Deployment
+
+- **Frontend:** Deployed using Render.
+- **Backend:** Deployed using Render.
+- **Database:** Hosted on MongoDB Atlas.
+- **Email Service:** Gmail SMTP through Nodemailer.
+
+Environment variables must be configured separately in the deployment service. Never commit secret credentials to GitHub.
 
 ## 🚀 Future Enhancements
 
-- Improve AI-based medicine recognition.
+- Improve medicine recognition and information retrieval.
 - Enhance prescription-to-inventory reconciliation.
 - Expand QR-based medicine identification.
 - Add more intelligent medicine insights.
