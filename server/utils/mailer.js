@@ -9,7 +9,7 @@ const sendOtpEmail = async (email, otp, purpose = "verification") => {
         method: "POST",
         headers: {
             "accept": "application/json",
-            "api-key": process.env.Medishare_Brevo,
+            "api-key": process.env.MediShare_Brevo,
             "content-type": "application/json"
         },
         body: JSON.stringify({
