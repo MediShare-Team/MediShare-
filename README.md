@@ -43,7 +43,7 @@ The email service supports:
 | Backend | Node.js, Express.js |
 | Database | MongoDB Atlas, Mongoose |
 | Authentication | JWT, bcrypt |
-| Email Service | Nodemailer, Gmail SMTP |
+| Email Service | Brevo, Gmail SMTP |
 | Development Tools | VS Code, Git, GitHub, Postman |
 | Deployment | Render |
 
@@ -119,6 +119,7 @@ MONGO_URI=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret
 EMAIL_USER=your_gmail_address
 EMAIL_PASS=your_gmail_app_password
+MediShare_Brevo=your_Brevo_api
 PORT=5000
 ```
 
