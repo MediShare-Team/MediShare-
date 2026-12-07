@@ -22,7 +22,7 @@ MediShare is a web-based medicine management application that helps individuals 
 - Email verification through a 6-digit OTP.
 - OTP-based password reset functionality.
 - OTP expiration after 5 minutes.
-- Resend cooldown and limited verification attempts.
+- Brevo cooldown and limited verification attempts.
 - Password hashing using bcrypt.
 - JWT-based authentication.
 
@@ -156,7 +156,7 @@ If your frontend uses a custom backend URL, configure `VITE_API_URL` in the fron
 - **Frontend:** Deployed using Render.
 - **Backend:** Deployed using Render.
 - **Database:** Hosted on MongoDB Atlas.
-- **Email Service:** Gmail SMTP through Nodemailer.
+- **Email Service:** Gmail HTTP through Brevo.
 
 Environment variables must be configured separately in the deployment service. Never commit secret credentials to GitHub.
 
