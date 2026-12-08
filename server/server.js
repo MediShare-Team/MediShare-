@@ -7,6 +7,7 @@ require("dotenv").config();
 const medicineRoutes = require("./routes/medicineRoutes");
 const authRoutes = require("./routes/authRoutes");
 const familyRoutes = require("./routes/familyRoutes");
+const aiAssistantRoutes = require("./routes/aiAssistantRoutes");
 
 const app = express();
 
@@ -21,6 +22,7 @@ app.use("/api/medicines", medicineRoutes);
 
 // Family APIs
 app.use("/api/family", familyRoutes);
+app.use("/api/ai-assistant", aiAssistantRoutes);
 
 
 

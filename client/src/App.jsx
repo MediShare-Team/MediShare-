@@ -28,6 +28,7 @@ import Login from "./login";
 import API_BASE_URL from "./services/api";
 
 import "./App.css";
+import AIChat from "./pages/MediShareChat";
 
 function AppLayout({ auth, onLogout }) {
   return (
@@ -71,6 +72,7 @@ function AppLayout({ auth, onLogout }) {
             path="/smart-storage"
             element={<SmartStorage />}
           />
+          <Route path="/ai-assistant" element={<AIChat />} />
 
 
           <Route
