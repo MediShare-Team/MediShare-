@@ -28,7 +28,7 @@ MediShare is a web-based medicine management application that helps individuals 
 
 ## 📧 Email Verification
 
-MediShare uses Nodemailer with Gmail SMTP to send verification emails.
+MediShare uses Brevo with Gmail to send verification emails.
 
 The email service supports:
 - Signup email verification.
